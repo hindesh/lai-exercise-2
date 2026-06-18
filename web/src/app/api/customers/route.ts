@@ -16,15 +16,23 @@ export async function GET(req: NextRequest) {
     let rows: any[] = []
     
     try {
-      const db = await getDb()
-      const dbRows = await db.all(`
-        SELECT c.*, p.churn_proba, p.risk_band
-        FROM customers c
-        JOIN predictions p ON c.customer_id = p.customer_id
-        ${risk ? 'WHERE p.risk_band = ?' : ''}
-        ORDER BY p.churn_proba DESC
-        LIMIT 100
-      `, risk ? [risk] : [])
+      const sql = await getDb()
+      const dbRows = risk
+        ? await sql`
+            SELECT c.*, p.churn_proba, p.risk_band
+            FROM customers c
+            JOIN predictions p ON c.customer_id = p.customer_id
+            WHERE p.risk_band = ${risk}
+            ORDER BY p.churn_proba DESC
+            LIMIT 100
+          `
+        : await sql`
+            SELECT c.*, p.churn_proba, p.risk_band
+            FROM customers c
+            JOIN predictions p ON c.customer_id = p.customer_id
+            ORDER BY p.churn_proba DESC
+            LIMIT 100
+          `
 
       if (dbRows.length > 0) {
         dbWorks = true
